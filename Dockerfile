@@ -1,18 +1,32 @@
 # syntax=docker/dockerfile:1.4
 
-FROM golang:1.25.1-alpine AS builder
+FROM golang:1.26-alpine AS build
 
-WORKDIR /app
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
 
-RUN go build -ldflags="-s -w" -o domain_exporter app.go
+ARG VERSION
+RUN build_version="${VERSION:-$(cat VERSION)}" \
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath \
+       -ldflags "-s -w -X main.version=${build_version}" \
+       -o /out/domain-exporter ./cmd/domain-exporter
 
-FROM alpine:latest
+FROM alpine:3.22
 
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates \
+    && addgroup -S -g 65532 app \
+    && adduser -S -D -H -u 65532 -G app app
 
-WORKDIR /root/
-COPY --from=builder /app/domain_exporter .
+COPY --from=build /out/domain-exporter /usr/local/bin/domain-exporter
+
+USER app
+WORKDIR /
+
+ENV LISTEN_ADDR=0.0.0.0 \
+    LISTEN_PORT=9988
 
 EXPOSE 9988
-ENTRYPOINT ["./domain_exporter"]
+
+ENTRYPOINT ["/usr/local/bin/domain-exporter"]
