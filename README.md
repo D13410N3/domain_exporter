@@ -79,7 +79,7 @@ Manifests live in `D13410N3/talos`:
 - `yamls/monitoring/monitors/pod/domain-exporter.yaml` — PodMonitor;
 - `yamls/monitoring/alerts/domains.yaml` — expiration and probe alerts.
 
-Alerts fire at 30 days (warning), 7 days (critical), on failed probes and on a
+Alerts fire at 20 days (warning), 7 days (critical), on failed probes and on a
 stale exporter. All of them arrive through the usual `am-telegram` receiver.
 
 ## Notes
